@@ -25,6 +25,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (username: string, password: string): Promise<boolean> => {
+    // Initialize demo data before checking user credentials
+    const { initializeDemoData } = await import('@/lib/init-data');
+    await initializeDemoData();
+    
     const { storage } = await import('@/lib/storage');
     const users = await storage.getAll('users') as User[];
     const found = users.find(u => u.username === username && u.password === password);
