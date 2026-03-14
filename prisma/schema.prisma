@@ -1,0 +1,211 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User model
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  role      Role     @default(STUDENT)
+  name      String
+  email     String?
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  taughtCourses      Course[]              @relation("TeacherCourses")
+  homeworkSubmissions HomeworkSubmission[]
+  examAttempts       ExamAttempt[]
+  discussions        Discussion[]
+  replies            Reply[]
+  liveRooms          LiveRoom[]
+  progress           LearningProgress[]
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+// Course model
+model Course {
+  id           String   @id @default(cuid())
+  title        String
+  description  String
+  teacherId    String
+  teacher      User     @relation("TeacherCourses", fields: [teacherId], references: [id])
+  cover        String?
+  category     String
+  duration     String
+  studentsCount Int     @default(0)
+  chapters     Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  homework     Homework[]
+  exams        Exam[]
+  discussions  Discussion[]
+  liveRooms    LiveRoom[]
+  progress     LearningProgress[]
+}
+
+// Homework model
+model Homework {
+  id          String   @id @default(cuid())
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id])
+  title       String
+  description String
+  dueDate     DateTime
+  totalPoints Int
+  attachments String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  submissions HomeworkSubmission[]
+}
+
+// Homework Submission model
+model HomeworkSubmission {
+  id          String    @id @default(cuid())
+  homeworkId  String
+  homework    Homework  @relation(fields: [homeworkId], references: [id])
+  studentId   String
+  student     User      @relation(fields: [studentId], references: [id])
+  content     String
+  attachments String[]
+  submittedAt DateTime
+  grade       Int?
+  feedback    String?
+  gradedAt    DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([homeworkId, studentId])
+}
+
+// Exam model
+model Exam {
+  id          String   @id @default(cuid())
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id])
+  title       String
+  description String
+  duration    Int
+  totalPoints Int
+  questions   Json
+  startTime   DateTime?
+  endTime     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  attempts    ExamAttempt[]
+}
+
+// Exam Attempt model
+model ExamAttempt {
+  id          String    @id @default(cuid())
+  examId      String
+  exam        Exam      @relation(fields: [examId], references: [id])
+  studentId   String
+  student     User      @relation(fields: [studentId], references: [id])
+  answers     Json
+  score       Int?
+  startedAt   DateTime
+  submittedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([examId, studentId])
+}
+
+// Discussion model
+model Discussion {
+  id        String   @id @default(cuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  content   String
+  replies   Reply[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Reply model
+model Reply {
+  id            String     @id @default(cuid())
+  discussionId  String
+  discussion    Discussion @relation(fields: [discussionId], references: [id])
+  userId        String
+  user          User       @relation(fields: [userId], references: [id])
+  content       String
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+// Live Room model
+model LiveRoom {
+  id          String        @id @default(cuid())
+  title       String
+  courseId    String
+  course      Course        @relation(fields: [courseId], references: [id])
+  teacherId   String
+  teacher     User          @relation(fields: [teacherId], references: [id])
+  status      LiveStatus    @default(SCHEDULED)
+  scheduledAt DateTime?
+  startedAt   DateTime?
+  endedAt     DateTime?
+  viewerCount Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+enum LiveStatus {
+  SCHEDULED
+  LIVE
+  ENDED
+}
+
+// Live Message model
+model LiveMessage {
+  id        String   @id @default(cuid())
+  roomId    String
+  room      LiveRoom @relation(fields: [roomId], references: [id])
+  userId    String
+  userName  String
+  content   String
+  timestamp DateTime @default(now())
+  createdAt DateTime @default(now())
+}
+
+// Learning Progress model
+model LearningProgress {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  courseId         String
+  course           Course   @relation(fields: [courseId], references: [id])
+  completedLessons String[]
+  totalTime        Int      @default(0)
+  lastAccessedAt   DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([userId, courseId])
+}
